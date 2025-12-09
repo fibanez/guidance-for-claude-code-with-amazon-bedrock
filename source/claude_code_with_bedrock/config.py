@@ -33,6 +33,7 @@ class Profile:
     cross_region_profile: str | None = None  # Cross-region profile: "us", "europe", "apac"
     selected_model: str | None = None  # Selected Claude model ID (e.g., "us.anthropic.claude-3-7-sonnet-20250805-v1:0")
     selected_source_region: str | None = None  # User-selected source region for AWS config and Claude Code settings
+    bedrock_base_url: str | None = None  # Custom Bedrock base URL (optional, for VPC endpoints or proxies)
     created_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
     updated_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
     provider_type: str | None = None  # Auto-detected: "okta", "auth0", "azure", "cognito"

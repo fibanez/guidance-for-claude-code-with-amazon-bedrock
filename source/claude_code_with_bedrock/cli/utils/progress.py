@@ -89,5 +89,13 @@ class WizardProgress:
             )
             regions = data.get("aws", {}).get("allowed_bedrock_regions", [])
             summary_parts.append(f"✓ Bedrock Regions: {len(regions)} selected")
+        if step == "bedrock_url_complete":
+            summary_parts.append(
+                f"✓ Monitoring: {'Enabled' if data.get('monitoring', {}).get('enabled') else 'Disabled'}"
+            )
+            regions = data.get("aws", {}).get("allowed_bedrock_regions", [])
+            summary_parts.append(f"✓ Bedrock Regions: {len(regions)} selected")
+            base_url = data.get("aws", {}).get("bedrock_base_url", "")
+            summary_parts.append(f"✓ Bedrock URL: {'Custom' if base_url else 'Default'}")
 
         return "\n".join(summary_parts)

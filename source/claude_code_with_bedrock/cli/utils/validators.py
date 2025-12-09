@@ -90,3 +90,45 @@ def validate_client_id(client_id: str) -> bool:
     # - Google: 123456789012-abcdefghijklmnopqrstuvwxyz1234.apps.googleusercontent.com
     pattern = r"^[a-zA-Z0-9][a-zA-Z0-9.\-_]+$"
     return bool(re.match(pattern, client_id))
+
+
+def validate_bedrock_base_url(url: str) -> bool:
+    """Validate Bedrock base URL format.
+
+    Valid formats:
+    - https://bedrock-runtime.us-east-1.amazonaws.com
+    - https://vpce-123abc-xyz.bedrock-runtime.us-east-1.vpce.amazonaws.com
+    - https://custom-bedrock-proxy.company.com
+    - Empty string (use default)
+
+    Args:
+        url: The base URL to validate
+
+    Returns:
+        True if valid, False otherwise
+    """
+    # Empty/whitespace is valid (means use default)
+    if not url or not url.strip():
+        return True
+
+    # Remove protocol if present
+    url_clean = url.replace("https://", "").replace("http://", "")
+
+    # Must have at least a domain with TLD (e.g., "x.y" format)
+    # Allow alphanumeric, dots, hyphens in domain
+    # Allow optional path segments
+    pattern = r"^[a-zA-Z0-9][a-zA-Z0-9.-]+\.[a-zA-Z0-9]+(/[a-zA-Z0-9._~:/?#[\]@!$&\'()*+,;=-]*)?$"
+
+    if not re.match(pattern, url_clean):
+        return False
+
+    # Additional AWS-specific validation (optional but recommended)
+    # If it contains 'amazonaws.com', ensure it matches AWS VPC endpoint or regional endpoint pattern
+    if "amazonaws.com" in url_clean.lower():
+        # Allow patterns like:
+        # - bedrock-runtime.{region}.amazonaws.com
+        # - vpce-{id}.bedrock-runtime.{region}.vpce.amazonaws.com
+        aws_pattern = r"^(vpce-[a-z0-9-]+\.)?[a-z0-9-]+\.[a-z]{2}-[a-z]+-\d{1,2}\.(vpce\.)?amazonaws\.com(/.*)?$"
+        return bool(re.match(aws_pattern, url_clean, re.IGNORECASE))
+
+    return True

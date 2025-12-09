@@ -27,6 +27,7 @@ from claude_code_with_bedrock.cli.utils.aws import (
 )
 from claude_code_with_bedrock.cli.utils.progress import WizardProgress
 from claude_code_with_bedrock.cli.utils.validators import (
+    validate_bedrock_base_url,
     validate_oidc_provider_domain,
 )
 from claude_code_with_bedrock.config import Config, Profile
@@ -1189,6 +1190,39 @@ class InitCommand(Command):
             # Save progress
             progress.save_step("bedrock_complete", config)
 
+            # Optional: Custom Bedrock Base URL
+            console.print("\n[bold blue]Optional: Custom Bedrock Endpoint[/bold blue]")
+            console.print("─" * 40)
+            console.print(
+                "[dim]Leave empty to use the default AWS Bedrock endpoint.\n"
+                "Provide a custom URL if using a VPC endpoint or proxy.[/dim]"
+            )
+
+            # Check for saved base URL
+            saved_base_url = config.get("aws", {}).get("bedrock_base_url", "")
+
+            bedrock_base_url = questionary.text(
+                "Bedrock base URL:",
+                validate=lambda x: validate_bedrock_base_url(x)
+                or "Invalid URL format (e.g., https://bedrock-runtime.us-east-1.amazonaws.com)",
+                instruction="(Press Enter to use default, or enter custom URL)",
+                default=saved_base_url,
+            ).ask()
+
+            if bedrock_base_url is None:  # User cancelled
+                return None
+
+            # Store in config (empty string if not provided)
+            config["aws"]["bedrock_base_url"] = bedrock_base_url.strip() if bedrock_base_url else ""
+
+            if bedrock_base_url and bedrock_base_url.strip():
+                console.print(f"[green]✓[/green] Custom Bedrock URL: {bedrock_base_url.strip()}")
+            else:
+                console.print("[green]✓[/green] Using default AWS Bedrock endpoint")
+
+            # Save progress with base URL
+            progress.save_step("bedrock_url_complete", config)
+
         return config
 
     def _review_configuration(self, config: dict[str, Any]) -> bool:
@@ -1273,6 +1307,13 @@ class InitCommand(Command):
             "apac": "APAC Cross-Region (ap-northeast-1, ap-southeast-1/2, ap-south-1)",
         }
         table.add_row("Bedrock Regions", profile_display.get(cross_region_profile, cross_region_profile))
+
+        # Show Bedrock base URL if configured
+        bedrock_base_url = config["aws"].get("bedrock_base_url", "")
+        if bedrock_base_url and bedrock_base_url.strip():
+            table.add_row("Bedrock Endpoint", bedrock_base_url)
+        else:
+            table.add_row("Bedrock Endpoint", "Default AWS Endpoint")
 
         # Show AWS account ID
         account_id = get_account_id()
@@ -1459,6 +1500,7 @@ class InitCommand(Command):
             cross_region_profile=config_data["aws"].get("cross_region_profile", "us"),
             selected_model=config_data["aws"].get("selected_model"),
             selected_source_region=config_data["aws"].get("selected_source_region"),
+            bedrock_base_url=config_data["aws"].get("bedrock_base_url"),
             provider_type=config_data.get("provider_type"),
             cognito_user_pool_id=config_data.get("cognito_user_pool_id"),
             federation_type=config_data.get("federation_type", "cognito"),

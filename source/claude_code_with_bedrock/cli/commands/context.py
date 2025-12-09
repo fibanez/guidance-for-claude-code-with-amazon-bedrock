@@ -205,6 +205,11 @@ class ContextShowCommand(Command):
                 console.print(f"  Cross-Region Profile: {profile.cross_region_profile}")
             if profile.allowed_bedrock_regions:
                 console.print(f"  Allowed Regions:      {', '.join(profile.allowed_bedrock_regions)}")
+            # Show base URL if configured
+            if hasattr(profile, "bedrock_base_url") and profile.bedrock_base_url:
+                console.print(f"  Base URL:             {profile.bedrock_base_url}")
+            else:
+                console.print(f"  Base URL:             Default AWS Endpoint")
 
             # Features
             console.print("\n[bold cyan]Features:[/bold cyan]")

@@ -2323,6 +2323,10 @@ Available metrics include:
                     # For other models, use same model as small/fast (or could use Haiku)
                     settings["env"]["ANTHROPIC_SMALL_FAST_MODEL"] = profile.selected_model
 
+            # Add Bedrock base URL if configured
+            if hasattr(profile, "bedrock_base_url") and profile.bedrock_base_url:
+                settings["env"]["ANTHROPIC_BEDROCK_BASE_URL"] = profile.bedrock_base_url
+
             # If monitoring is enabled, add telemetry configuration
             if profile.monitoring_enabled:
                 # Get monitoring stack outputs
